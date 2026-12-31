@@ -48,6 +48,7 @@ main section.hero{color:var(--onbg);background:none;border:0;padding:24px 0 8px}
 .herophoto{display:block;max-width:min(100%,420px);max-height:440px;margin:6px 0 10px;background:#fff;padding:10px 10px 30px;box-shadow:0 2px 10px #0003;transform:rotate(-2deg)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
 .done-note{font-size:13px;color:var(--soft);min-height:1.5em;margin-top:10px}#n5,#n2{display:none}
+.bgm{position:fixed;left:14px;bottom:14px;z-index:50;background:var(--card);border:1px solid var(--line);padding:6px;box-shadow:0 2px 10px #0003}.bgm iframe{display:block;width:200px;height:200px;border:0;background:#000}.bgm .bgmbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;margin-top:4px}.bgm button,.bgmbtn{min-height:32px;padding:4px 10px;font-size:12px}.bgmbtn{position:fixed;left:14px;bottom:14px;z-index:50}
 /* letters */
 .paper{position:relative;width:min(100%,560px);aspect-ratio:596/780;display:grid;margin:0 auto;--e:56px;border:0 solid transparent;border-image-slice:60 fill;border-image-width:var(--e);border-image-repeat:stretch round}
 @media(max-width:620px){.paper{--e:32px}}
@@ -331,6 +332,7 @@ main section{scroll-margin-top:76px}
   <div class="row" id="readyRow" style="margin-top:18px"><button class="main" id="readyBtn" disabled>my jar is ready to send back</button><span class="hint" id="readyNote" role="status"></span></div>
 </section>
 
+<div class="bgm" id="bgm" hidden><div id="bgmFrame"></div><div class="bgmbar"><span>REDRED - CORTIS</span><button id="bgmX" aria-label="stop the song">stop</button></div></div><button class="bgmbtn" id="bgmBtn" hidden>♪ play our song</button>
 <section id="s6" class="final locked">
   <h2>your jar is full</h2>
   <p>Make the card yours, then send it back.</p>
@@ -482,6 +484,8 @@ function readyState(){const b=$('readyBtn');if(!b)return;const left=Object.keys(
 function checkFull(){readyState()}
 function openFinal(){if(fullOnce||!Object.keys(LEFT).every(k=>S.done[k]))return;fullOnce=true;readyState();$('jar').classList.add('full');$('s6').classList.remove('locked');buildSummary()}
 $('readyBtn').onclick=openFinal;readyState();
+{const YT='U6BDbXIah-Y';const play=()=>{if($('bgmFrame').firstChild)return;const f=document.createElement('iframe');f.src=`https://www.youtube.com/embed/${YT}?autoplay=1&loop=1&playlist=${YT}&playsinline=1&rel=0`;f.allow='autoplay; encrypted-media';f.title='REDRED by CORTIS';$('bgmFrame').appendChild(f);$('bgm').hidden=false;$('bgmBtn').hidden=true};
+ $('startBtn').addEventListener('click',play);$('bgmBtn').onclick=play;$('bgmX').onclick=()=>{$('bgmFrame').innerHTML='';$('bgm').hidden=true;$('bgmBtn').hidden=false};}
 function done(k,msg){S.done[k]=true;$('n'+k.slice(1)).textContent=msg;save();checkFull()}
 
 /* ---- 2: lace cards ---- */
