@@ -128,7 +128,7 @@ cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='
 .clone{width:100%;pointer-events:none}
 .send{display:grid;gap:12px;margin-top:8px}
 .send ol{margin:0;padding-left:1.4em}.send li{margin-bottom:20px}
-.send a.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;font-size:14px;border:1px solid var(--line);color:var(--ink);background:var(--card);text-decoration:none}
+.send a.btn,.send button.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;font-size:14px;border:1px solid var(--line);color:var(--ink);background:var(--card);text-decoration:none}
 .send a.main{background:var(--teal);color:var(--teal-ink);border-color:var(--teal-ink)}
 .send a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .locked{opacity:.4;pointer-events:none;filter:grayscale(.3)}
@@ -356,7 +356,7 @@ main section{scroll-margin-top:76px}
     </div>
   </div>
   <div class="send">
-    <div class="row" style="margin:0"><button class="main" id="sharePng" hidden>send the picture</button><button class="main" id="copyPng" disabled>copy the picture</button><a class="btn" id="savePng" download="jar-of-2027.png" hidden>save as png</a></div>
+    <div class="row" style="margin:0"><button class="main" id="sharePng" hidden>send the picture</button><button class="main" id="copyPng" disabled>copy the picture</button><button class="btn" id="savePng" hidden>save as png</button></div>
     <div class="row" style="margin:0"><a class="btn" id="toMessenger" target="_blank" rel="noopener">messenger</a><a class="btn" id="toInstagram" target="_blank" rel="noopener">instagram</a><a class="btn" id="mailMaker" target="_blank" rel="noopener">gmail</a></div>
     <div class="done-note" id="n6" role="status" style="margin:0">Copy the picture, then paste it in our chat. On a phone, hold it to save it.</div>
   </div>
@@ -644,7 +644,7 @@ function wrapText(x,text,w){const out=[];for(const para of String(text).split('\
     if(ln)out.push(ln);while(x.measureText(word).width>w){let n=word.length-1;while(n>1&&x.measureText(word.slice(0,n)).width>w)n--;out.push(word.slice(0,n));word=word.slice(n)}ln=word}out.push(ln)}return out}
 function cover(x,im,l,t,w,h){const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),sw=w/s,sh=h/s;x.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)/2,sw,sh,l,t,w,h)}
 const HEAD='"Saira Extra Condensed","Arial Narrow",sans-serif',MONO='"Geist Mono",monospace',HAND='Charmonman,cursive';
-const CW=1400,CM=60,CQ=1.5;
+const CW=1400,CM=60,CQ=2,OUTQ=2;
 let layers=[],cardH=1500,adj={},extra=[],zTop=100,picked=null,exN=0;
 /* every piece is drawn once on its own canvas, then placed on the card */
 function piece(id,l,t,w,h,draw,r=0,s=1){const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w*CQ));c.height=Math.max(1,Math.ceil(h*CQ));const x=c.getContext('2d');x.scale(CQ,CQ);x.textBaseline='top';draw(x);
@@ -699,16 +699,16 @@ async function buildLayers(){
 const cardBg=()=>hex(S.card.bg)||hex(theme.bg)||DEF.bg;
 const at=l=>{const a=adj[l.id]||{};return{x:l.x+(a.dx||0),y:l.y+(a.dy||0),s:l.s*(a.s||1),r:l.r+(a.r||0),z:a.z??l.z,hide:!!a.hide}};
 const shown=()=>layers.filter(l=>!at(l).hide).sort((a,b)=>at(a).z-at(b).z);
-function drawCard(c,marks){if(c.width!==CW||c.height!==cardH){c.width=CW;c.height=cardH}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.fillStyle=cardBg();x.fillRect(0,0,CW,cardH);
+function drawCard(c,marks,q=1){if(c.width!==CW*q||c.height!==cardH*q){c.width=CW*q;c.height=cardH*q}const x=c.getContext('2d');x.setTransform(q,0,0,q,0,0);x.imageSmoothingQuality='high';x.fillStyle=cardBg();x.fillRect(0,0,CW,cardH);
   const put=(l,fn)=>{const p=at(l);x.save();x.translate(p.x,p.y);x.rotate(p.r*Math.PI/180);x.scale(p.s,p.s);fn(p);x.restore()};
   for(const l of shown())put(l,()=>x.drawImage(l.img,-l.w/2,-l.h/2,l.w,l.h));
   const l=marks&&layers.find(q=>q.id===picked);if(l&&!at(l).hide)put(l,p=>{x.strokeStyle='#c8243c';x.lineWidth=5/p.s;x.setLineDash([16/p.s,10/p.s]);x.strokeRect(-l.w/2-6,-l.h/2-6,l.w+12,l.h+12)})}
 let editing=false,picT=0,picN=0,picUrl='';
 function showCard(){drawCard($('cardCv'),true)}
 function makePng(){const n=++picN;clearTimeout(picT);$('copyPng').disabled=true;
-  picT=setTimeout(()=>{const c=document.createElement('canvas');drawCard(c,false);c.toBlob(b=>{if(n!==picN)return;if(!b){pngFail();return}pngBlob=b;if(picUrl)URL.revokeObjectURL(picUrl);picUrl=URL.createObjectURL(b);
+  picT=setTimeout(()=>{const c=document.createElement('canvas');drawCard(c,false,Math.max(1,Math.min(OUTQ,Math.sqrt(15e6/(CW*cardH)))));c.toBlob(b=>{if(n!==picN)return;if(!b){pngFail();return}pngBlob=b;if(picUrl)URL.revokeObjectURL(picUrl);picUrl=URL.createObjectURL(b);
     $('jarPng').src=picUrl;$('jarPng').hidden=editing;$('pngWait').hidden=true;['copyPng','editCard','resetCard'].forEach(i=>$(i).disabled=false);
-    if(!window.claude){$('savePng').href=picUrl;$('savePng').hidden=false;try{$('sharePng').hidden=!navigator.canShare?.({files:[asFile()]})}catch(e){}}saveSoon()},'image/png')},200)}
+    if(!window.claude){$('savePng').hidden=false;try{$('sharePng').hidden=!navigator.canShare?.({files:[asFile()]})}catch(e){}}saveSoon()},'image/png')},200)}
 function pngFail(){$('pngWait').hidden=false;$('pngWait').textContent='the picture could not be made. take a screenshot instead.'}
 let building=0;
 async function refreshCard(){if(!box.offsetWidth)return;const n=++building;try{await buildLayers();if(n!==building)return refreshLater();showCard();makePng()}catch(e){pngFail()}}
@@ -758,6 +758,11 @@ $('sharePng').onclick=async()=>{try{await navigator.share({files:[asFile()]})}ca
 async function copyPic(){if(!pngBlob)return;try{await navigator.clipboard.write([new ClipboardItem({'image/png':pngBlob})]);$('n6').textContent='Copied. Now paste it in our chat.'}
   catch(e){$('n6').textContent='Copying is blocked here. Hold or right-click the picture to save it, then send it.'}}
 $('copyPng').onclick=copyPic;
+const PHONE=/android|iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/macintosh/i.test(navigator.userAgent));
+$('savePng').onclick=async()=>{if(!pngBlob)return;
+  if(PHONE){try{if(navigator.canShare?.({files:[asFile()]})){await navigator.share({files:[asFile()]});$('n6').textContent='Pick "Save Image" to keep it in your photos.';return}}catch(e){if(e.name==='AbortError')return}}
+  try{const l=document.createElement('a');l.href=picUrl;l.download='jar-of-2027.png';document.body.appendChild(l);l.click();l.remove()}catch(e){}
+  $('n6').textContent=PHONE?'If nothing was saved, hold the picture above and pick "Save Image". Inside Messenger or Instagram, open this page in Safari or Chrome first.':'Saved as jar-of-2027.png in your downloads. If not, right-click the picture above and pick "Save image as".'};
 
 /* ---- maker: one jar for each friend, saved as a page of its own ---- */
 const OLD=new Set(["a photobooth at home","Take a strip right now and send it to {me}.","a letter for you","write back","Answer {me}'s letter, and make it pretty.","a song you want me to listen to","a jar for {friend}, from {me}","let's fill it","three words for 2026","One word each, and why.","Someone scribbled over it.","If you could choose three words to describe your 2026, what would they be, and why?","Have you captured your very last moment of this year?","Now it's time for a special moment. Please read my confession...","Do you have anything to write back...?"]); // earlier sample lines, never kept as someone's own
